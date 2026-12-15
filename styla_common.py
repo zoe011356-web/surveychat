@@ -8,7 +8,13 @@ REC_RE = re.compile(r"\[\[\s*(MIN|ROM|STR)\s*-\s*(NEU|BRI)\s*-\s*(SKT|PNT)\s*\]\
 BOTTOM_WORDS = {"SKT": "skirts and dresses", "PNT": "trousers"}
 STYLE_WORDS  = {"MIN": "minimal and clean", "ROM": "romantic and soft", "STR": "street and casual"}
 COLOUR_WORDS = {"NEU": "neutral", "BRI": "bright"}
-STIMULI_DIR  = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stimuli")
+_APP_DIR = os.path.dirname(os.path.abspath(__file__))
+# Images live in ./stimuli; fall back to the app folder if they were uploaded there.
+STIMULI_DIR = (
+    os.path.join(_APP_DIR, "stimuli")
+    if os.path.isdir(os.path.join(_APP_DIR, "stimuli"))
+    else _APP_DIR
+)
 
 
 STYLE_REASON = {
