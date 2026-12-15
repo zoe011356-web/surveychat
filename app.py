@@ -1101,7 +1101,7 @@ def render_message(message: dict, active_condition: dict) -> None:
         st.error(f"Missing image: outfit_{code}.jpg")
     if active_condition.get("show_explanation"):
         st.markdown(build_explanation(style, colour, bottom))
-    st.info(f"Your completion code is **{code}**. Please click **End chat** below and return to the survey.")
+    st.info(f"Your completion code is **{code}**. Please write it down, then press the **back arrow (←)** at the top left of your browser to return to the survey.")
 
 
 def generate_reply(active_condition: dict):
@@ -1419,7 +1419,7 @@ if not st.session_state["chat_ended"]:
             # a soft cap (MAX_EXCHANGES or MAX_TIME) is reached it is replaced
             # by a short notice.
             if st.session_state.get("rec_done"):
-                st.info("Your outfit is ready. Please click **End chat** below and return to the survey.")
+                st.info("Your outfit is ready. Press the **back arrow (←)** at the top left of your browser to return to the survey.")
             elif st.session_state["limit_reached"] or st.session_state["time_limit_reached"]:
                 st.info(
                     "This conversation has reached its maximum length or time limit. "
@@ -1492,7 +1492,7 @@ if not st.session_state["chat_ended"]:
                 render_message(message, condition)
 
         if st.session_state.get("rec_done"):
-            st.info("Your outfit is ready. Please click **End chat** below and return to the survey.")
+            st.info("Your outfit is ready. Press the **back arrow (←)** at the top left of your browser to return to the survey.")
         elif st.session_state["limit_reached"] or st.session_state["time_limit_reached"]:
             st.info(
                 "This conversation has reached its maximum length or time limit. "

@@ -93,7 +93,7 @@ if ss["result"]:
     st.image(os.path.join(STIMULI_DIR, f"outfit_{out_code}.jpg"), width=420)
     if cond["show_explanation"]:
         st.markdown(build_explanation(style, colour, bottom))
-    st.info(f"Your completion code is **{out_code}**. Please return to the survey.")
+    st.info(f"Your completion code is **{out_code}**. Please write it down, then press the **back arrow (←)** at the top left of your browser to return to the survey.")
     st.stop()
 
 # ── Selection page ────────────────────────────────────────────────────────────
