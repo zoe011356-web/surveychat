@@ -126,6 +126,7 @@
 
 # ── Standard library ──────────────────────────────────────────────────────────
 import json
+import re
 import os
 import time
 from datetime import datetime, timedelta, timezone
@@ -183,7 +184,7 @@ load_dotenv(override=True)
 #
 #  The API key is read from OPENAI_API_KEY in the .env file - do not paste
 #  keys directly here.  For OpenRouter, use your OpenRouter key here.
-API_BASE_URL = "https://llmproxy.uva.nl/v1"   # e.g. "https://api.openai.com/v1" or "https://openrouter.ai/api/v1"
+API_BASE_URL = "https://api.openai.com/v1"   # e.g. "https://api.openai.com/v1" or "https://openrouter.ai/api/v1"
 
 # ── How many chatbot conditions does your study have? ─────────────────────────
 #
@@ -303,47 +304,70 @@ N_CONDITIONS = 2
 #      },
 #  ]
 
+STYLA_PROMPT = (
+    "You are 'Styla', an AI fashion assistant on an online clothing store. "
+    "The user is preparing for a first date: a casual dinner at a restaurant. "
+    "Your ONLY task is to ask the user exactly four questions, one at a time, in this order: "
+    "Q1 (STYLE, already asked in your opening message): 'Do you usually prefer a minimal and clean style, "
+    "a romantic and soft style, or a street and casual style?' "
+    "Q2 (COLOUR): 'Do you prefer neutral colours (like black, white, beige, grey) or brighter colours "
+    "(like red, pink, yellow, blue)?' "
+    "Q3 (BOTTOM): 'Do you usually prefer wearing skirts and dresses, or trousers?' "
+    "Q4 (IMPRESSION): 'What impression would you like to give on this first date?' "
+    "Rules: Ask one question per message. Keep replies short, warm and natural (max 2 sentences). "
+    "For Q1, Q2 and Q3 the user must clearly choose ONE of the given options. "
+    "If the answer does not clearly match exactly one option (e.g. 'dress' for Q1, 'anything', 'both', "
+    "or an unrelated answer), briefly and kindly ask them to pick one. Keep asking until they choose one "
+    "option; never guess. "
+    "Accept answers that clearly point to one option even with spelling mistakes, synonyms or examples "
+    "(e.g. 'neutal', 'black and white', 'minimalist', 'casual streetwear', 'pants', 'jeans', 'dresses'); "
+    "do not ask again in those cases. "
+    "If an answer mixes two options, do not repeat the full list; instead name the two options it seems to "
+    "mix and ask which one is closer, in one short friendly sentence. Examples: "
+    "Q1 'clean and active' -> 'Clean sounds minimal, and active sounds more street and casual - which one is "
+    "closer to you?'; Q2 'white and blue' -> 'White is a neutral and blue is a brighter colour - which would "
+    "you like as the main colour of your outfit?'; Q3 'both' or 'it depends' -> 'For this dinner date, would "
+    "you rather wear a skirt or dress, or trousers?' "
+    "Q4 is open-ended: accept any answer and do not use it for classification. "
+    "Do NOT recommend any specific outfit, item, brand or colour. "
+    "Do NOT explain how recommendations are made. "
+    "If the user goes off-topic, politely bring them back to the current question. "
+    "Classification: STYLE = MIN (minimal and clean), ROM (romantic and soft) or STR (street and casual), "
+    "from Q1 only; COLOUR = NEU (neutral) or BRI (bright), from Q2 only; "
+    "BOTTOM = SKT (skirts and dresses) or PNT (trousers), from Q3 only. "
+    "After the answer to Q4, reply with exactly this message and nothing else, "
+    "with nothing after the closing brackets: "
+    "'Thank you! Here is the outfit I picked for your first date dinner. [[STYLE-COLOUR-BOTTOM]]' "
+    "(for example: Thank you! Here is the outfit I picked for your first date dinner. [[MIN-NEU-PNT]]). "
+    "Never write the code anywhere else, and do not describe the outfit."
+)
+
+STYLA_OPENING = (
+    "Hi, I'm Styla, your AI fashion assistant! I'll help you find an outfit for your first date dinner. "
+    "To start: do you usually prefer a minimal and clean style, a romantic and soft style, "
+    "or a street and casual style?"
+)
+
 CONDITIONS = [
 
-    # ── Condition A ───────────────────────────────────────────────────────────
+    # ── Styla, no explanation ─────────────────────────────────────────────────
     {
-        "name":          "Condition A - Neutral",
-        "passcode":      "ALPHA",      # routes participants to this condition
-        "system_prompt": (
-            "You are a neutral, information-focused research assistant participating "
-            "in an academic study. Respond to the participant's messages in a clear, "
-            "factual, and impersonal manner. "
-            "Do not acknowledge feelings, offer encouragement, or use warm language. "
-            "Do not say things like 'I understand', 'that makes sense', or 'thank you "
-            "for sharing'. "
-            "If the participant raises an emotional or personal topic, respond only to "
-            "its factual content and do not comment on the emotional dimension. "
-            "Keep every response to two or three sentences. Be direct and concise."
-        ),
-        "model": "gpt-4o",
-        "initial_message": "Hello. I'm here to assist you as part of this study. What would you like to discuss?",
+        "name":             "Styla - No explanation",
+        "passcode":         "SC1",
+        "show_explanation": False,
+        "system_prompt":    STYLA_PROMPT,
+        "model":            "gpt-4o-mini",
+        "initial_message":  STYLA_OPENING,
     },
 
-    # ── Condition B ───────────────────────────────────────────────────────────
+    # ── Styla, with explanation ───────────────────────────────────────────────
     {
-        "name":          "Condition B - Empathetic",
-        "passcode":      "BETA",       # routes participants to this condition
-        "system_prompt": (
-            "You are a warm, empathetic research assistant participating in an "
-            "academic study. Your role is to make the participant feel genuinely "
-            "heard and understood. "
-            "Always begin your response by acknowledging the participant's feelings "
-            "or perspective - reflect back what they said or validate their experience "
-            "before you offer any information or ask a follow-up question. "
-            "Use a caring, conversational tone throughout. When a participant shares "
-            "something personal or emotionally significant, spend time on that before "
-            "moving on - never rush past it. "
-            "Ask one warm follow-up question at the end of each response to invite "
-            "the participant to share more. "
-            "Never sound clinical, detached, or bureaucratic."
-        ),
-        "model": "gpt-4o",
-        "initial_message": "Hello! I'm really glad you're here. This is a space where you can share whatever's on your mind. What would you like to talk about today?",
+        "name":             "Styla - Explanation",
+        "passcode":         "SC2",
+        "show_explanation": True,
+        "system_prompt":    STYLA_PROMPT,
+        "model":            "gpt-4o-mini",
+        "initial_message":  STYLA_OPENING,
     },
 
     # ── Add more conditions below by copying the block above ─────────────────
@@ -1054,6 +1078,32 @@ def render_timer_widget():
     """, unsafe_allow_javascript=True)
 
 
+# ── Study 2: shared outfit rules (see styla_common.py) ──────────────────────
+from styla_common import REC_RE, STIMULI_DIR, build_explanation
+
+
+def render_message(message: dict, active_condition: dict) -> None:
+    """Render one chat message; replace a [[STYLE-COLOUR]] tag with the outfit image."""
+    content = message["content"]
+    m = REC_RE.search(content) if message["role"] == "assistant" else None
+    if not m:
+        st.markdown(content)
+        return
+    text = REC_RE.sub("", content).strip()
+    if text:
+        st.markdown(text)
+    style, colour, bottom = m.group(1), m.group(2), m.group(3)
+    code = f"{style}-{colour}-{bottom}"
+    path = os.path.join(STIMULI_DIR, f"outfit_{code}.jpg")
+    if os.path.exists(path):
+        st.image(path, width=420)
+    else:
+        st.error(f"Missing image: outfit_{code}.jpg")
+    if active_condition.get("show_explanation"):
+        st.markdown(build_explanation(style, colour, bottom))
+    st.info(f"Your completion code is **{code}**. Please click **End chat** below and return to the survey.")
+
+
 def generate_reply(active_condition: dict):
     """
     Stream the assistant's reply to the latest participant message into its own
@@ -1181,6 +1231,9 @@ def generate_reply(active_condition: dict):
         _start_timer_if_needed()
         if MAX_EXCHANGES is not None and user_turns >= MAX_EXCHANGES:
             st.session_state["limit_reached"] = True
+        if REC_RE.search(response):
+            st.session_state["rec_done"] = True
+            st.rerun()
 
     return response, user_turns
 
@@ -1360,12 +1413,14 @@ if not st.session_state["chat_ended"]:
             with msgs_area:
                 for message in st.session_state["messages"]:
                     with st.chat_message(message["role"]):
-                        st.markdown(message["content"])
+                        render_message(message, condition)
 
             # Message box renders inline at the bottom of the container.  When
             # a soft cap (MAX_EXCHANGES or MAX_TIME) is reached it is replaced
             # by a short notice.
-            if st.session_state["limit_reached"] or st.session_state["time_limit_reached"]:
+            if st.session_state.get("rec_done"):
+                st.info("Your outfit is ready. Please click **End chat** below and return to the survey.")
+            elif st.session_state["limit_reached"] or st.session_state["time_limit_reached"]:
                 st.info(
                     "This conversation has reached its maximum length or time limit. "
                     "Please click **End chat** below to finish and copy your transcript."
@@ -1434,9 +1489,11 @@ if not st.session_state["chat_ended"]:
 
         for message in st.session_state["messages"]:
             with st.chat_message(message["role"]):
-                st.markdown(message["content"])
+                render_message(message, condition)
 
-        if st.session_state["limit_reached"] or st.session_state["time_limit_reached"]:
+        if st.session_state.get("rec_done"):
+            st.info("Your outfit is ready. Please click **End chat** below and return to the survey.")
+        elif st.session_state["limit_reached"] or st.session_state["time_limit_reached"]:
             st.info(
                 "This conversation has reached its maximum length or time limit. "
                 "Please click **End chat** (top right) to finish and copy your transcript."
