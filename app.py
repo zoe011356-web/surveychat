@@ -1613,12 +1613,11 @@ else:
           <textarea id="fallback-ta" readonly></textarea>
         </div>
         <div id="paste-hint">
-          Now paste it into the box below.
+          Now go back to the survey tab and paste it into the conversation box there.
           <span class="paste-how">
             On a computer: Ctrl+V (Windows) or Cmd+V (Mac).<br>
             On a phone or tablet: press and hold the box, then tap Paste.
           </span>
-          <span class="arrow">&#8595;</span>
         </div>
         <script>
         (function() {{
@@ -1629,7 +1628,7 @@ else:
           var text = {_js_str};
           btn.addEventListener('click', function() {{
             function onSuccess() {{
-              btn.textContent = '\u2713 Copied! Paste it in the question below to proceed.';
+              btn.textContent = '\u2713 Copied! Go back to the survey tab and paste it there.';
               btn.disabled = true;
               hint.style.display = 'block';
             }}
